@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>消费信贷风控策略与风险定价在线决策模拟器 | 王金凯</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+:root{--bg:#F8F7F3;--card:#FFFFFF;--ink:#1A1D21;--muted:#5F6672;--line:#E5E2DA;--accent:#1F5E3B;--accent2:#2B5B84;--danger:#C93B3B;--warn:#D97706}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 6px}
+h1{font-size:26px;margin:0}
+.sub{color:var(--muted);font-size:14px;margin:6px 0 0}
+.nav-links a{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-size:13px;margin-left:8px}
+.nav-links a:hover{border-color:var(--ink)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.ctrl label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
+.ctrl label span{color:var(--accent);font-variant-numeric:tabular-nums}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .k-lbl{font-size:12px;color:var(--muted)}
+.kpi .k-val{font-size:24px;font-weight:700;margin:4px 0;font-variant-numeric:tabular-nums}
+.kpi .k-sub{font-size:12px;color:var(--muted)}
+.pos{color:var(--accent)}.neg{color:var(--danger)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab-btn{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
+.tab-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.panel{display:none}.panel.active{display:block}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px}
+.chart{width:100%;height:370px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{background:#F4F2EC;font-weight:600;color:var(--ink)}
+.img-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+.img-grid img{width:100%;border-radius:10px;border:1px solid var(--line)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <p class="eyebrow">CREDIT RISK DECISION SIMULATOR · LENDING CLUB 396K</p>
+      <h1>消费信贷贷前风控策略与风险定价交互看板</h1>
+      <p class="sub">严格零泄露 2015 全年独立 OOT（94,264 笔）实证回测 · 拖动下方滑块实时重算等额本息收益、Swap-in/out 与 5 档盈亏平衡定价</p>
+    </div>
+    <div class="nav-links">
+      <a href="https://jkw-nb.github.io/fintech/" target="_blank">返回金融科技主页 ↗</a>
+      <a href="https://github.com/JKW-NB/credit-risk-scorecard-pricing" target="_blank">GitHub 源码与报告 ↗</a>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl"><label>审批通过率 Cut-off <span id="v_app">94%</span></label><input id="s_app" type="range" min="20" max="100" step="2" value="94"></div>
+    <div class="ctrl"><label>年化资金成本 <span id="v_fc">5.0%</span></label><input id="s_fc" type="range" min="2" max="10" step="0.5" value="5"></div>
+    <div class="ctrl"><label>前期放款服务费 <span id="v_fee">3.5%</span></label><input id="s_fee" type="range" min="0" max="6" step="0.5" value="3.5"></div>
+    <div class="ctrl"><label>净违约损失率 LGD <span id="v_lgd">60%</span></label><input id="s_lgd" type="range" min="40" max="85" step="5" value="60"></div>
+    <div class="ctrl"><label>单笔获客与运营成本 <span id="v_acq">$150</span></label><input id="s_acq" type="range" min="50" max="300" step="25" value="150"></div>
+  </div>
+
+  <div class="kpis" id="kpi_bar"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('t1',this)">1. Cut-off 利润寻优 &amp; Swap-in/out</button>
+    <button class="tab-btn" onclick="switchTab('t2',this)">2. 5 档风险定价 &amp; 宏观压力测试</button>
+    <button class="tab-btn" onclick="switchTab('t3',this)">3. 双轨建模评估、硬规则 &amp; SHAP</button>
+  </div>
+
+  <div id="t1" class="panel active">
+    <div class="card">
+      <h2>Cut-off 利润寻优曲线：审批通过率 vs 组合总净收益 &amp; 坏账率（OOT 94,264 笔）</h2>
+      <div id="chart_cutoff" class="chart"></div>
+    </div>
+    <div class="card">
+      <h2>Swap-in / Swap-out 交叉矩阵（锁定与原平台仅放 A–D 级同等通过率 85.23%）</h2>
+      <div style="overflow-x:auto"><table id="tbl_swap"></table></div>
+      <p class="note">注：保持通过率完全一致，观察新模型“捞回（Swap-in）”与“拦截（Swap-out）”两类客群的真实净收益差额。</p>
+    </div>
+  </div>
+
+  <div id="t2" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>5 档风险分层：原平台定价 vs 实时盈亏平衡 APR (%)</h2>
+        <div id="chart_pricing" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2>宏观经济衰退压力测试（基准 / 轻度 / 中度 / 极端衰退）</h2>
+        <div id="chart_stress" class="chart"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>5 档分层授信额度与风险定价矩阵（随上方成本滑块实时重算）</h2>
+      <div style="overflow-x:auto"><table id="tbl_tiers"></table></div>
+    </div>
+  </div>
+
+  <div id="t3" class="panel">
+    <div class="card">
+      <h2>白盒逻辑回归评分卡 vs LightGBM 评估总表（Train / Val / OOT）</h2>
+      <div style="overflow-x:auto"><table id="tbl_eval"></table></div>
+    </div>
+    <div class="card">
+      <h2>准入硬规则层效果评估表（OOT 2015）</h2>
+      <div style="overflow-x:auto"><table id="tbl_rules"></table></div>
+    </div>
+    <div class="card">
+      <h2>核心模型诊断与可解释性图表</h2>
+      <div class="img-grid">
+        <a href="assets/02_model_roc_ks_calibration.png" target="_blank"><img src="assets/02_model_roc_ks_calibration.png" alt="ROC/KS/Calibration"></a>
+        <a href="assets/03_shap_summary.png" target="_blank"><img src="assets/03_shap_summary.png" alt="SHAP Summary"></a>
+        <a href="assets/04_iv_and_csi_stability.png" target="_blank"><img src="assets/04_iv_and_csi_stability.png" alt="IV & CSI"></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"total_n": 94264, "bm_abcd_rate": 85.23, "buckets": [{"b": 0, "n": 1886, "good_n": 1817, "bad_n": 69, "pd_max": 0.05, "pd_mean": 0.0354, "vol": 24805525.0, "good_rev": 2891898.9, "good_fc1": 370465.2, "bad_vol": 891550.0, "avg_apr": 7.74}, {"b": 1, "n": 1885, "good_n": 1778, "bad_n": 107, "pd_max": 0.0692, "pd_mean": 0.0621, "vol": 26370000.0, "good_rev": 3298233.0, "good_fc1": 385031.9, "bad_vol": 1515725.0, "avg_apr": 8.53}, {"b": 2, "n": 1885, "good_n": 1757, "bad_n": 128, "pd_max": 0.0692, "pd_mean": 0.0692, "vol": 26206825.0, "good_rev": 3491964.7, "good_fc1": 379013.5, "bad_vol": 1781925.0, "avg_apr": 9.14}, {"b": 3, "n": 1886, "good_n": 1711, "bad_n": 175, "pd_max": 0.0812, "pd_mean": 0.0786, "vol": 26667975.0, "good_rev": 3525026.7, "good_fc1": 370461.8, "bad_vol": 2818650.0, "avg_apr": 9.56}, {"b": 4, "n": 1885, "good_n": 1714, "bad_n": 171, "pd_max": 0.0938, "pd_mean": 0.0883, "vol": 26135100.0, "good_rev": 3582958.7, "good_fc1": 364795.7, "bad_vol": 2693850.0, "avg_apr": 9.75}, {"b": 5, "n": 1885, "good_n": 1703, "bad_n": 182, "pd_max": 0.0938, "pd_mean": 0.0938, "vol": 26017400.0, "good_rev": 3702098.8, "good_fc1": 365336.9, "bad_vol": 2599350.0, "avg_apr": 9.98}, {"b": 6, "n": 1885, "good_n": 1694, "bad_n": 191, "pd_max": 0.1123, "pd_mean": 0.1043, "vol": 26794050.0, "good_rev": 3904990.2, "good_fc1": 374977.5, "bad_vol": 2728650.0, "avg_apr": 10.13}, {"b": 7, "n": 1886, "good_n": 1673, "bad_n": 213, "pd_max": 0.1197, "pd_mean": 0.1169, "vol": 25807925.0, "good_rev": 3867353.7, "good_fc1": 359530.4, "bad_vol": 2919225.0, "avg_apr": 10.52}, {"b": 8, "n": 1885, "good_n": 1644, "bad_n": 241, "pd_max": 0.1278, "pd_mean": 0.1214, "vol": 26114500.0, "good_rev": 3848454.9, "good_fc1": 355193.6, "bad_vol": 3375625.0, "avg_apr": 10.57}, {"b": 9, "n": 1885, "good_n": 1637, "bad_n": 248, "pd_max": 0.1278, "pd_mean": 0.1278, "vol": 25767475.0, "good_rev": 3922175.3, "good_fc1": 347186.7, "bad_vol": 3680250.0, "avg_apr": 10.88}, {"b": 10, "n": 1886, "good_n": 1633, "bad_n": 253, "pd_max": 0.1401, "pd_mean": 0.1373, "vol": 25980250.0, "good_rev": 4032093.7, "good_fc1": 354843.3, "bad_vol": 3503850.0, "avg_apr": 11.01}, {"b": 11, "n": 1885, "good_n": 1621, "bad_n": 264, "pd_max": 0.1588, "pd_mean": 0.1427, "vol": 25757575.0, "good_rev": 3983081.1, "good_fc1": 344960.8, "bad_vol": 3831450.0, "avg_apr": 11.11}, {"b": 12, "n": 1885, "good_n": 1567, "bad_n": 318, "pd_max": 0.1588, "pd_mean": 0.1588, "vol": 25646550.0, "good_rev": 4021281.7, "good_fc1": 337227.5, "bad_vol": 4568375.0, "avg_apr": 11.49}, {"b": 13, "n": 1885, "good_n": 1590, "bad_n": 295, "pd_max": 0.1588, "pd_mean": 0.1588, "vol": 25948575.0, "good_rev": 4133986.9, "good_fc1": 344344.2, "bad_vol": 4427300.0, "avg_apr": 11.47}, {"b": 14, "n": 1886, "good_n": 1593, "bad_n": 293, "pd_max": 0.1588, "pd_mean": 0.1588, "vol": 24750650.0, "good_rev": 3932637.1, "good_fc1": 330955.2, "bad_vol": 4144325.0, "avg_apr": 11.43}, {"b": 15, "n": 1885, "good_n": 1554, "bad_n": 331, "pd_max": 0.1772, "pd_mean": 0.1637, "vol": 26252725.0, "good_rev": 4306099.3, "good_fc1": 347311.1, "bad_vol": 4683200.0, "avg_apr": 11.76}, {"b": 16, "n": 1885, "good_n": 1528, "bad_n": 357, "pd_max": 0.1772, "pd_mean": 0.1772, "vol": 25061425.0, "good_rev": 4081212.1, "good_fc1": 327102.5, "bad_vol": 4938675.0, "avg_apr": 11.95}, {"b": 17, "n": 1886, "good_n": 1556, "bad_n": 330, "pd_max": 0.1772, "pd_mean": 0.1772, "vol": 24676625.0, "good_rev": 4186414.1, "good_fc1": 329398.4, "bad_vol": 4396450.0, "avg_apr": 12.08}, {"b": 18, "n": 1885, "good_n": 1511, "bad_n": 374, "pd_max": 0.1942, "pd_mean": 0.1856, "vol": 24939075.0, "good_rev": 4154280.9, "good_fc1": 327868.8, "bad_vol": 5081700.0, "avg_apr": 12.1}, {"b": 19, "n": 1885, "good_n": 1517, "bad_n": 368, "pd_max": 0.1983, "pd_mean": 0.1955, "vol": 24935225.0, "good_rev": 4396741.6, "good_fc1": 336395.4, "bad_vol": 4826100.0, "avg_apr": 12.38}, {"b": 20, "n": 1885, "good_n": 1469, "bad_n": 416, "pd_max": 0.1983, "pd_mean": 0.1983, "vol": 24392400.0, "good_rev": 4241019.2, "good_fc1": 324619.4, "bad_vol": 5167400.0, "avg_apr": 12.53}, {"b": 21, "n": 1886, "good_n": 1471, "bad_n": 415, "pd_max": 0.1983, "pd_mean": 0.1983, "vol": 24121650.0, "good_rev": 4103419.5, "good_fc1": 313672.0, "bad_vol": 5714800.0, "avg_apr": 12.47}, {"b": 22, "n": 1885, "good_n": 1486, "bad_n": 399, "pd_max": 0.2144, "pd_mean": 0.2012, "vol": 24248700.0, "good_rev": 4174184.9, "good_fc1": 319708.5, "bad_vol": 5383375.0, "avg_apr": 12.48}, {"b": 23, "n": 1885, "good_n": 1467, "bad_n": 418, "pd_max": 0.2144, "pd_mean": 0.2144, "vol": 24117825.0, "good_rev": 4434153.2, "good_fc1": 328417.7, "bad_vol": 5290050.0, "avg_apr": 12.77}, {"b": 24, "n": 1885, "good_n": 1477, "bad_n": 408, "pd_max": 0.2257, "pd_mean": 0.2213, "vol": 24330550.0, "good_rev": 4468652.0, "good_fc1": 333319.1, "bad_vol": 5538250.0, "avg_apr": 12.62}, {"b": 25, "n": 1886, "good_n": 1429, "bad_n": 457, "pd_max": 0.2477, "pd_mean": 0.2386, "vol": 24617050.0, "good_rev": 4643943.4, "good_fc1": 333735.6, "bad_vol": 6064400.0, "avg_apr": 13.12}, {"b": 26, "n": 1885, "good_n": 1437, "bad_n": 448, "pd_max": 0.2477, "pd_mean": 0.2477, "vol": 24566625.0, "good_rev": 4719380.6, "good_fc1": 334943.1, "bad_vol": 5746250.0, "avg_apr": 13.13}, {"b": 27, "n": 1885, "good_n": 1401, "bad_n": 484, "pd_max": 0.2628, "pd_mean": 0.2604, "vol": 24384125.0, "good_rev": 4896451.5, "good_fc1": 340053.8, "bad_vol": 6150775.0, "avg_apr": 13.39}, {"b": 28, "n": 1886, "good_n": 1392, "bad_n": 494, "pd_max": 0.2816, "pd_mean": 0.2665, "vol": 25666725.0, "good_rev": 5151296.8, "good_fc1": 348252.9, "bad_vol": 6868200.0, "avg_apr": 13.72}, {"b": 29, "n": 1885, "good_n": 1365, "bad_n": 520, "pd_max": 0.2816, "pd_mean": 0.2816, "vol": 25516075.0, "good_rev": 5441573.4, "good_fc1": 358092.6, "bad_vol": 7098325.0, "avg_apr": 13.87}, {"b": 30, "n": 1885, "good_n": 1328, "bad_n": 557, "pd_max": 0.2816, "pd_mean": 0.2816, "vol": 24783550.0, "good_rev": 5079145.4, "good_fc1": 339869.0, "bad_vol": 7068900.0, "avg_apr": 13.75}, {"b": 31, "n": 1885, "good_n": 1330, "bad_n": 555, "pd_max": 0.296, "pd_mean": 0.2872, "vol": 25047000.0, "good_rev": 5461396.3, "good_fc1": 358947.0, "bad_vol": 6924275.0, "avg_apr": 14.02}, {"b": 32, "n": 1886, "good_n": 1331, "bad_n": 555, "pd_max": 0.2986, "pd_mean": 0.2963, "vol": 26480575.0, "good_rev": 5958854.8, "good_fc1": 380815.7, "bad_vol": 7830825.0, "avg_apr": 14.23}, {"b": 33, "n": 1885, "good_n": 1315, "bad_n": 570, "pd_max": 0.3032, "pd_mean": 0.3021, "vol": 27007100.0, "good_rev": 6527277.8, "good_fc1": 409331.3, "bad_vol": 7281475.0, "avg_apr": 14.37}, {"b": 34, "n": 1885, "good_n": 1304, "bad_n": 581, "pd_max": 0.3032, "pd_mean": 0.3032, "vol": 27205425.0, "good_rev": 6526602.7, "good_fc1": 409820.1, "bad_vol": 7981200.0, "avg_apr": 14.47}, {"b": 35, "n": 1886, "good_n": 1322, "bad_n": 564, "pd_max": 0.3201, "pd_mean": 0.313, "vol": 29039950.0, "good_rev": 7541038.7, "good_fc1": 455855.3, "bad_vol": 8180050.0, "avg_apr": 14.84}, {"b": 36, "n": 1885, "good_n": 1259, "bad_n": 626, "pd_max": 0.3201, "pd_mean": 0.3201, "vol": 29625400.0, "good_rev": 7311495.5, "good_fc1": 443890.8, "bad_vol": 9524525.0, "avg_apr": 14.97}, {"b": 37, "n": 1885, "good_n": 1243, "bad_n": 642, "pd_max": 0.3346, "pd_mean": 0.3272, "vol": 30028125.0, "good_rev": 7867462.1, "good_fc1": 465412.7, "bad_vol": 9430100.0, "avg_apr": 15.17}, {"b": 38, "n": 1885, "good_n": 1265, "bad_n": 620, "pd_max": 0.3452, "pd_mean": 0.339, "vol": 31353400.0, "good_rev": 8596196.8, "good_fc1": 500600.7, "bad_vol": 9759000.0, "avg_apr": 15.42}, {"b": 39, "n": 1886, "good_n": 1253, "bad_n": 633, "pd_max": 0.3452, "pd_mean": 0.3452, "vol": 31772450.0, "good_rev": 8997867.2, "good_fc1": 509513.3, "bad_vol": 9900250.0, "avg_apr": 15.77}, {"b": 40, "n": 1885, "good_n": 1192, "bad_n": 693, "pd_max": 0.3821, "pd_mean": 0.373, "vol": 34663375.0, "good_rev": 9776693.2, "good_fc1": 545683.6, "bad_vol": 12182875.0, "avg_apr": 16.23}, {"b": 41, "n": 1885, "good_n": 1189, "bad_n": 696, "pd_max": 0.3821, "pd_mean": 0.3821, "vol": 34510850.0, "good_rev": 9931624.2, "good_fc1": 535012.0, "bad_vol": 12377275.0, "avg_apr": 16.4}, {"b": 42, "n": 1886, "good_n": 1185, "bad_n": 701, "pd_max": 0.3922, "pd_mean": 0.385, "vol": 35200425.0, "good_rev": 10130332.7, "good_fc1": 554970.9, "bad_vol": 12677025.0, "avg_apr": 16.43}, {"b": 43, "n": 1885, "good_n": 1125, "bad_n": 760, "pd_max": 0.4043, "pd_mean": 0.3993, "vol": 37425975.0, "good_rev": 10936772.3, "good_fc1": 567883.0, "bad_vol": 14765825.0, "avg_apr": 17.22}, {"b": 44, "n": 1885, "good_n": 1119, "bad_n": 766, "pd_max": 0.4103, "pd_mean": 0.4069, "vol": 37229775.0, "good_rev": 11134599.8, "good_fc1": 571796.2, "bad_vol": 14511050.0, "avg_apr": 17.32}, {"b": 45, "n": 1885, "good_n": 1098, "bad_n": 787, "pd_max": 0.4103, "pd_mean": 0.4103, "vol": 38373925.0, "good_rev": 11498406.6, "good_fc1": 578099.2, "bad_vol": 15609900.0, "avg_apr": 17.77}, {"b": 46, "n": 1886, "good_n": 1032, "bad_n": 854, "pd_max": 0.4846, "pd_mean": 0.4476, "vol": 37123125.0, "good_rev": 10722541.0, "good_fc1": 529385.8, "bad_vol": 16332450.0, "avg_apr": 18.07}, {"b": 47, "n": 1885, "good_n": 1002, "bad_n": 883, "pd_max": 0.4928, "pd_mean": 0.4853, "vol": 37390700.0, "good_rev": 10338354.2, "good_fc1": 513695.9, "bad_vol": 17290100.0, "avg_apr": 18.22}, {"b": 48, "n": 1885, "good_n": 911, "bad_n": 974, "pd_max": 0.5583, "pd_mean": 0.5207, "vol": 35989550.0, "good_rev": 9421280.2, "good_fc1": 446796.8, "bad_vol": 18540600.0, "avg_apr": 18.7}, {"b": 49, "n": 1885, "good_n": 796, "bad_n": 1089, "pd_max": 0.8947, "pd_mean": 0.5832, "vol": 34453175.0, "good_rev": 8197477.7, "good_fc1": 377674.3, "bad_vol": 19705975.0, "avg_apr": 19.28}], "swap_quads": [{"label": "Both Approve (共同通过)", "n": 73217, "bad_n": 14267, "vol": 1006787300.0, "good_rev": 177939555.5, "good_fc1": 14329566.7, "bad_vol": 196248300.0}, {"label": "Swap-in (原策略拒 / 新策略捞回)", "n": 7300, "bad_n": 2878, "vol": 129796750.0, "good_rev": 42259597.0, "good_fc1": 1802898.9, "bad_vol": 49188125.0}, {"label": "Swap-out (原策略放 / 新策略拦截)", "n": 7126, "bad_n": 2884, "vol": 133052575.0, "good_rev": 33741078.6, "good_fc1": 2060587.1, "bad_vol": 51479875.0}, {"label": "Both Reject (共同拒绝)", "n": 6621, "bad_n": 3444, "vol": 135664400.0, "good_rev": 41552246.6, "good_fc1": 1689215.9, "bad_vol": 69385425.0}], "tiers": [{"tier": "T1 极优客群", "action": "自动通过 + 提额优价", "mult": "1.2x", "n": 16555, "pct": 17.56, "pd_mean": 8.45, "bad_rate": 8.57, "avg_apr": 9.51, "avg_p": 13843.0, "avg_m": 36.1, "vol": 229169925.0, "good_rev": 31228748.1, "good_fc1": 3245998.4, "bad_vol": 20611300.0}, {"tier": "T2 优质客群", "action": "自动通过 + 标准定价", "mult": "1.0x", "n": 17850, "pct": 18.94, "pd_mean": 15.57, "bad_rate": 16.01, "avg_apr": 11.47, "avg_p": 13530.0, "avg_m": 36.8, "vol": 241506875.0, "good_rev": 38399223.0, "good_fc1": 3214957.7, "bad_vol": 40363425.0}, {"tier": "T3 稳健客群", "action": "通过 + 风险加价", "mult": "0.8x", "n": 16808, "pct": 17.83, "pd_mean": 21.29, "bad_rate": 21.85, "avg_apr": 12.65, "avg_p": 12970.0, "avg_m": 38.6, "vol": 218005125.0, "good_rev": 39040837.6, "good_fc1": 2926361.1, "bad_vol": 48322350.0}, {"tier": "T4 次级慎放", "action": "限额降额 + 高息/复核", "mult": "0.5x", "n": 24481, "pct": 25.97, "pd_mean": 30.3, "bad_rate": 30.31, "avg_apr": 14.49, "avg_p": 14673.0, "avg_m": 44.7, "vol": 359209025.0, "good_rev": 86106488.3, "good_fc1": 5353415.3, "bad_vol": 104660900.0}, {"tier": "T5 高危拒绝", "action": "直接拒绝", "mult": "0.0x", "n": 18570, "pct": 19.7, "pd_mean": 44.08, "bad_rate": 43.65, "avg_apr": 17.59, "avg_p": 19247.0, "avg_m": 57.4, "vol": 357410075.0, "good_rev": 100717180.6, "good_fc1": 5141536.1, "bad_vol": 152343750.0}], "model_eval": [{"Model": "White-box 评分卡 (原始)", "Split": "Train", "AUC": 0.672, "KS": 0.2497, "Top10%_Lift": 2.259, "Brier": 0.1355, "ECE": 0.0023, "Mean_PD_%": 17.52, "Actual_Bad_%": 17.52}, {"Model": "White-box 评分卡 (原始)", "Split": "Val", "AUC": 0.6654, "KS": 0.2461, "Top10%_Lift": 1.883, "Brier": 0.1766, "ECE": 0.0553, "Mean_PD_%": 18.9, "Actual_Bad_%": 24.43}, {"Model": "White-box 评分卡 (原始)", "Split": "OOT", "AUC": 0.6597, "KS": 0.2372, "Top10%_Lift": 1.823, "Brier": 0.1798, "ECE": 0.0581, "Mean_PD_%": 19.09, "Actual_Bad_%": 24.9}, {"Model": "White-box 评分卡 (Val校准)", "Split": "OOT", "AUC": 0.6597, "KS": 0.2372, "Top10%_Lift": 1.823, "Brier": 0.1763, "ECE": 0.0138, "Mean_PD_%": 24.62, "Actual_Bad_%": 24.9}, {"Model": "LightGBM (原始)", "Split": "Train", "AUC": 0.7434, "KS": 0.3554, "Top10%_Lift": 2.728, "Brier": 0.1271, "ECE": 0.0205, "Mean_PD_%": 17.52, "Actual_Bad_%": 17.52}, {"Model": "LightGBM (原始)", "Split": "Val", "AUC": 0.6894, "KS": 0.2803, "Top10%_Lift": 1.975, "Brier": 0.1719, "ECE": 0.0467, "Mean_PD_%": 19.79, "Actual_Bad_%": 24.43}, {"Model": "LightGBM (原始)", "Split": "OOT", "AUC": 0.687, "KS": 0.2732, "Top10%_Lift": 1.969, "Brier": 0.1745, "ECE": 0.0476, "Mean_PD_%": 20.15, "Actual_Bad_%": 24.9}, {"Model": "LightGBM (Platt校准)", "Split": "OOT", "AUC": 0.687, "KS": 0.2732, "Top10%_Lift": 1.969, "Brier": 0.172, "ECE": 0.0112, "Mean_PD_%": 24.79, "Actual_Bad_%": 24.9}, {"Model": "LightGBM (Isotonic校准)", "Split": "OOT", "AUC": 0.6868, "KS": 0.2726, "Top10%_Lift": 1.957, "Brier": 0.1717, "ECE": 0.0032, "Mean_PD_%": 24.78, "Actual_Bad_%": 24.9}, {"Model": "Benchmark: 原平台利率排序", "Split": "OOT", "AUC": 0.6934, "KS": 0.2807, "Top10%_Lift": 1.931, "Brier": 0.191, "ECE": 0.1157, "Mean_PD_%": 13.33, "Actual_Bad_%": 24.9}], "hard_rules": [{"规则名称": "R1_长周期高负债 (60期 & DTI>28%)", "命中笔数": 5750, "命中率_%": 6.1, "命中坏账率_%": 47.81, "Lift_提升度": 1.92, "误杀好客户占比_%": 4.24, "拦截避免净亏损_$M": 6.9}, {"规则名称": "R2_长周期高贷收比 (60期 & LTI>0.32)", "命中笔数": 9858, "命中率_%": 10.46, "命中坏账率_%": 41.09, "Lift_提升度": 1.65, "误杀好客户占比_%": 8.2, "拦截避免净亏损_$M": -3.03}, {"规则名称": "R3_高负债高透支 (DTI>30% & 额度使用率>85%)", "命中笔数": 1353, "命中率_%": 1.44, "命中坏账率_%": 46.12, "Lift_提升度": 1.85, "误杀好客户占比_%": 1.03, "拦截避免净亏损_$M": 2.43}, {"规则名称": "R4_长周期小微经营贷 (60期 & small_business)", "命中笔数": 239, "命中率_%": 0.25, "命中坏账率_%": 45.19, "Lift_提升度": 1.81, "误杀好客户占比_%": 0.19, "拦截避免净亏损_$M": -0.14}, {"规则名称": "R5_租房高贷收比 (RENT & LTI>0.35)", "命中笔数": 5647, "命中率_%": 5.99, "命中坏账率_%": 43.07, "Lift_提升度": 1.73, "误杀好客户占比_%": 4.54, "拦截避免净亏损_$M": 7.56}, {"规则名称": "【组合】硬规则层并集 (任一命中即拒)", "命中笔数": 16390, "命中率_%": 17.39, "命中坏账率_%": 41.24, "Lift_提升度": 1.66, "误杀好客户占比_%": 13.6, "拦截避免净亏损_$M": 5.49}]};
+const chCutoff = echarts.init(document.getElementById('chart_cutoff'));
+const chPricing = echarts.init(document.getElementById('chart_pricing'));
+const chStress = echarts.init(document.getElementById('chart_stress'));
+
+function switchTab(id, btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  setTimeout(()=>{chCutoff.resize();chPricing.resize();chStress.resize();}, 60);
+}
+
+function calcProfit(obj, fcPct, feePct, lgdPct, acq){
+  const fee = obj.vol * (feePct / 100);
+  const fc = obj.good_fc1 * fcPct;
+  const goodP = obj.good_rev - fc;
+  const badLoss = obj.bad_vol * (lgdPct / 100);
+  return goodP + fee - badLoss - obj.n * acq;
+}
+
+function solveBreakevenApr(pdPct, avgP, avgM, fcPct, feePct, lgdPct, acq){
+  const pd = pdPct / 100;
+  if(pd >= 0.65) return null;
+  const amInt = (p, rate, m) => {
+    const rm = rate / 12;
+    if(rm < 1e-8) return 0;
+    const fac = (rm * Math.pow(1+rm, m)) / (Math.pow(1+rm, m) - 1);
+    return p * fac * m - p;
+  };
+  const fc = amInt(avgP, fcPct/100, avgM);
+  const fee = avgP * (feePct/100);
+  const need = fc + (pd * (lgdPct/100) * avgP + acq - fee) / Math.max(1 - pd, 1e-6);
+  if(need <= 0) return 1.0;
+  let lo = 0.01, hi = 1.0;
+  for(let i=0;i<32;i++){
+    const mid = (lo+hi)/2;
+    if(amInt(avgP, mid, avgM) < need) lo = mid; else hi = mid;
+  }
+  return +(hi*100).toFixed(2);
+}
+
+function render(){
+  const appPct = +document.getElementById('s_app').value;
+  const fcPct = +document.getElementById('s_fc').value;
+  const feePct = +document.getElementById('s_fee').value;
+  const lgdPct = +document.getElementById('s_lgd').value;
+  const acq = +document.getElementById('s_acq').value;
+
+  document.getElementById('v_app').textContent = appPct + '%';
+  document.getElementById('v_fc').textContent = fcPct.toFixed(1) + '%';
+  document.getElementById('v_fee').textContent = feePct.toFixed(1) + '%';
+  document.getElementById('v_lgd').textContent = lgdPct + '%';
+  document.getElementById('v_acq').textContent = '$' + acq;
+
+  // 1. 累计 50 分桶曲线
+  let cumN=0, cumBad=0, cumVol=0, cumProf=0;
+  const xs=[], ysProf=[], ysBr=[];
+  let selProf=0, selBr=0, selVol=0, selPd=0;
+  const selIdx = Math.max(0, Math.min(49, Math.round(appPct/2) - 1));
+  DATA.buckets.forEach((bk, idx)=>{
+    cumN += bk.n; cumBad += bk.bad_n; cumVol += bk.vol;
+    cumProf += calcProfit(bk, fcPct, feePct, lgdPct, acq);
+    const pct = (idx+1)*2;
+    xs.push(pct + '%');
+    ysProf.push(+(cumProf/1e6).toFixed(2));
+    ysBr.push(+(cumBad*100/cumN).toFixed(2));
+    if(idx === selIdx){ selProf=cumProf/1e6; selBr=cumBad*100/cumN; selVol=cumVol/1e6; selPd=bk.pd_max*100; }
+  });
+  const allProf = ysProf[ysProf.length-1];
+  const allBr = ysBr[ysBr.length-1];
+
+  // Swap 基准 A-D 利润
+  const swapProfs = DATA.swap_quads.map(q=>calcProfit(q, fcPct, feePct, lgdPct, acq)/1e6);
+  const bmAbcdProf = swapProfs[0] + swapProfs[2];
+  const newSameAppProf = swapProfs[0] + swapProfs[1];
+  const roi = selProf * 100 / Math.max(selVol, 1);
+
+  document.getElementById('kpi_bar').innerHTML = `
+    <div class="kpi"><div class="k-lbl">当前通过率 Cut-off</div><div class="k-val">${appPct}%</div><div class="k-sub">校准 PD 阈值 ≤ ${selPd.toFixed(1)}%</div></div>
+    <div class="kpi"><div class="k-lbl">组合总净收益 (OOT)</div><div class="k-val ${selProf>=0?'pos':'neg'}">$${selProf.toFixed(2)}M</div><div class="k-sub">较全量放款 (${allProf.toFixed(2)}M) ${(selProf-allProf>=0?'+':'')+(selProf-allProf).toFixed(2)}M</div></div>
+    <div class="kpi"><div class="k-lbl">组合坏账率</div><div class="k-val">${selBr.toFixed(2)}%</div><div class="k-sub">较全量 (${allBr.toFixed(2)}%) ${(selBr-allBr).toFixed(2)}%</div></div>
+    <div class="kpi"><div class="k-lbl">资产净收益率 (ROI)</div><div class="k-val">${roi.toFixed(2)}%</div><div class="k-sub">放款规模 $${selVol.toFixed(0)}M</div></div>
+    <div class="kpi"><div class="k-lbl">同通过率 Swap 净增</div><div class="k-val ${newSameAppProf-bmAbcdProf>=0?'pos':'neg'}">${(newSameAppProf-bmAbcdProf>=0?'+':'')+(newSameAppProf-bmAbcdProf).toFixed(2)}M</div><div class="k-sub">对比原 A-D 策略 ($${bmAbcdProf.toFixed(2)}M)</div></div>
+  `;
+
+  chCutoff.setOption({
+    tooltip:{trigger:'axis'},
+    legend:{data:['组合总净收益 ($M)','组合坏账率 (%)']},
+    grid:{left:60,right:60,top:40,bottom:40},
+    xAxis:{type:'category',data:xs,name:'通过率'},
+    yAxis:[
+      {type:'value',name:'净收益 ($M)'},
+      {type:'value',name:'坏账率 (%)',min:0,max:30}
+    ],
+    series:[
+      {name:'组合总净收益 ($M)',type:'line',smooth:true,data:ysProf,lineStyle:{width:3,color:'#1F5E3B'},itemStyle:{color:'#1F5E3B'},
+        markLine:{silent:true,data:[{xAxis:appPct+'%',lineStyle:{color:'#2B5B84',type:'dashed'}},{yAxis:0,lineStyle:{color:'#999'}}]}
+      },
+      {name:'组合坏账率 (%)',type:'line',yAxisIndex:1,smooth:true,data:ysBr,lineStyle:{width:2.5,type:'dashed',color:'#C93B3B'},itemStyle:{color:'#C93B3B'}}
+    ]
+  });
+
+  // Swap 表
+  let sHtml = '<thead><tr><th>象限</th><th>笔数</th><th>占比</th><th>实际坏账率</th><th>笔均放款</th><th>净收益贡献 ($M)</th></tr></thead><tbody>';
+  DATA.swap_quads.forEach((q,i)=>{
+    const pr = swapProfs[i];
+    sHtml += `<tr><td><strong>${q.label}</strong></td><td>${q.n.toLocaleString()}</td><td>${(q.n*100/DATA.total_n).toFixed(2)}%</td><td>${(q.bad_n*100/q.n).toFixed(2)}%</td><td>$${Math.round(q.vol/q.n).toLocaleString()}</td><td class="${pr>=0?'pos':'neg'}"><strong>${(pr>=0?'+':'')+pr.toFixed(2)}</strong></td></tr>`;
+  });
+  document.getElementById('tbl_swap').innerHTML = sHtml + '</tbody>';
+
+  // 5 档定价表与图
+  let tHtml = '<thead><tr><th>风险分层</th><th>策略动作</th><th>额度系数</th><th>占比</th><th>预测PD</th><th>实际坏账</th><th>原均价APR</th><th>盈亏平衡APR</th><th>建议定价(+2%)</th><th>当前净收益($M)</th></tr></thead><tbody>';
+  const tNames=[], tOrig=[], tBe=[];
+  DATA.tiers.forEach(t=>{
+    const be = solveBreakevenApr(t.pd_mean, t.avg_p, t.avg_m, fcPct, feePct, lgdPct, acq);
+    const pr = calcProfit(t, fcPct, feePct, lgdPct, acq)/1e6;
+    tNames.push(t.tier.split(' ')[0]); tOrig.push(t.avg_apr); tBe.push(be||0);
+    tHtml += `<tr><td><strong>${t.tier}</strong></td><td>${t.action}</td><td>${t.mult}</td><td>${t.pct}%</td><td>${t.pd_mean}%</td><td>${t.bad_rate}%</td><td>${t.avg_apr}%</td><td><strong>${be?be+'%':'不可定价'}</strong></td><td>${be?(be+2).toFixed(2)+'%':'拒贷'}</td><td class="${pr>=0?'pos':'neg'}"><strong>${(pr>=0?'+':'')+pr.toFixed(2)}</strong></td></tr>`;
+  });
+  document.getElementById('tbl_tiers').innerHTML = tHtml + '</tbody>';
+
+  chPricing.setOption({
+    tooltip:{trigger:'axis'},
+    legend:{data:['原平台均价 APR (%)','实时盈亏平衡 APR (%)']},
+    grid:{left:50,right:20,top:40,bottom:35},
+    xAxis:{type:'category',data:tNames},
+    yAxis:{type:'value',name:'APR (%)'},
+    series:[
+      {name:'原平台均价 APR (%)',type:'bar',data:tOrig,itemStyle:{color:'#2B5B84'}},
+      {name:'实时盈亏平衡 APR (%)',type:'bar',data:tBe,itemStyle:{color:'#C93B3B'}}
+    ]
+  });
+
+  // 宏观压力测试
+  const scens = [
+    ['基准情景', 1.0, lgdPct, fcPct],
+    ['轻度衰退(PD+15%)', 1.15, Math.min(lgdPct+5,95), fcPct+0.5],
+    ['中度衰退(PD+25%)', 1.25, Math.min(lgdPct+10,95), fcPct+1.0],
+    ['极端危机(PD+40%)', 1.40, Math.min(lgdPct+15,95), fcPct+1.5]
+  ];
+  const stAll=[], stSel=[];
+  scens.forEach(([nm, pm, slgd, sfc])=>{
+    let pAll=0, pSel=0;
+    DATA.buckets.forEach((bk, idx)=>{
+      const expBadVol = bk.vol * Math.min(bk.pd_mean * pm, 0.98);
+      const expGoodRatio = 1 - Math.min(bk.pd_mean * pm, 0.98);
+      const origGoodRatio = Math.max(1 - bk.bad_n/bk.n, 0.01);
+      const scaleGood = expGoodRatio / origGoodRatio;
+      const ep = bk.good_rev*scaleGood - bk.good_fc1*sfc*scaleGood + bk.vol*(feePct/100) - expBadVol*(slgd/100) - bk.n*acq;
+      pAll += ep;
+      if(idx <= selIdx) pSel += ep;
+    });
+    stAll.push(+(pAll/1e6).toFixed(1));
+    stSel.push(+(pSel/1e6).toFixed(1));
+  });
+  chStress.setOption({
+    tooltip:{trigger:'axis'},
+    legend:{data:['基准0: 全量放款 ($M)', `当前策略 (${appPct}%通过率) ($M)`]},
+    grid:{left:55,right:20,top:40,bottom:35},
+    xAxis:{type:'category',data:scens.map(s=>s[0])},
+    yAxis:{type:'value',name:'预期净收益 ($M)'},
+    series:[
+      {name:'基准0: 全量放款 ($M)',type:'bar',data:stAll,itemStyle:{color:'#9CA3AF'}},
+      {name:`当前策略 (${appPct}%通过率) ($M)`,type:'bar',data:stSel,itemStyle:{color:'#1F5E3B'}}
+    ]
+  });
+}
+
+// 静态表渲染
+function fillTable(elId, rows){
+  if(!rows.length) return;
+  const cols = Object.keys(rows[0]);
+  let h = '<thead><tr>' + cols.map(c=>`<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+  rows.forEach(r=>{ h += '<tr>' + cols.map(c=>`<td>${r[c]}</td>`).join('') + '</tr>'; });
+  document.getElementById(elId).innerHTML = h + '</tbody>';
+}
+fillTable('tbl_eval', DATA.model_eval);
+fillTable('tbl_rules', DATA.hard_rules);
+
+['s_app','s_fc','s_fee','s_lgd','s_acq'].forEach(id=>document.getElementById(id).addEventListener('input', render));
+window.addEventListener('resize', ()=>{chCutoff.resize();chPricing.resize();chStress.resize();});
+render();
+</script>
+</body>
+</html>
