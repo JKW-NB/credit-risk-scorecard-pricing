@@ -1,0 +1,9 @@
+data/raw/*.csv
+data/raw/*.csv.gz
+data/raw/*.parquet
+data/processed/*.parquet
+data/processed/*.joblib
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

@@ -1,0 +1,11 @@
+rank,pred_pd_raw_%,reason_1,reason_2,reason_3
+1,68.9,term_months=60 (+0.75),loan_to_income=0.3811 (+0.37),purpose=other (+0.30)
+2,68.3,term_months=60 (+0.77),loan_to_income=0.399 (+0.41),avg_revol_bal_per_acc=654.5 (+0.20)
+3,66.1,term_months=60 (+0.67),loan_to_income=0.4 (+0.42),revol_util=98.1 (+0.38)
+4,65.0,term_months=60 (+0.75),purpose=other (+0.28),loan_to_income=0.3389 (+0.20)
+5,64.3,term_months=60 (+0.79),loan_to_income=0.45 (+0.41),revol_util=94.4 (+0.29)
+6,63.3,term_months=60 (+0.68),loan_to_income=0.3581 (+0.31),avg_revol_bal_per_acc=361.9 (+0.29)
+7,62.8,term_months=60 (+0.70),loan_to_income=0.5 (+0.38),revol_util=89.7 (+0.33)
+8,62.8,term_months=60 (+0.81),loan_to_income=0.3795 (+0.35),annual_inc=33000.0 (+0.22)
+9,62.4,term_months=60 (+0.86),revol_util=94.3 (+0.38),open_to_total_acc=0.84 (+0.24)
+10,62.2,term_months=60 (+0.75),loan_to_income=0.4595 (+0.50),loan_amnt=32625.0 (+0.19)

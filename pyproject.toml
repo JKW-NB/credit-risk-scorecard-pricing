@@ -1,0 +1,20 @@
+[project]
+name = "credit-risk-lending-club"
+version = "0.1.0"
+description = "消费信贷贷前风控策略、机器学习评分卡与风险定价全链路项目"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+    "duckdb>=1.1.0",
+    "scikit-learn>=1.5.0",
+    "lightgbm>=4.5.0",
+    "shap>=0.46.0",
+    "optbinning>=0.20.0",
+    "matplotlib>=3.9.0",
+    "seaborn>=0.13.0",
+    "plotly>=5.24.0",
+    "streamlit>=1.39.0",
+    "pyarrow>=17.0.0",
+    "jupyter>=1.1.0",
+]
